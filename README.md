@@ -1,7 +1,10 @@
-# Yapoleon's Court
+<h1 align="center">Yapoleon's Court</h1>
 
-**A daily game where an LLM judges you — but the model can't touch the score.**
-Live at **[court.yapoleon.com](https://court.yapoleon.com)**.
+<p align="center"><b>A daily game where an LLM judges you — but the model can't touch the score.</b></p>
+
+<p align="center">
+  <a href="https://court.yapoleon.com">Play at court.yapoleon.com</a>
+</p>
 
 Yapoleon is a haughty AI emperor. Each day he poses a framed demand; you answer in free
 text; a favor meter and an in-character reaction score you, teach you why, and become the
@@ -174,3 +177,7 @@ metric turned out to be degenerate) and [`CALIBRATION-v2.md`](CALIBRATION-v2.md)
 
 - [llm-safety-gate](https://github.com/abouchard11/llm-safety-gate) — the fail-closed classifier machine this posture is cousins with
 - [graphiti-neo4j-ops](https://github.com/abouchard11/graphiti-neo4j-ops) — hardened Graphiti/Neo4j ops
+
+---
+
+Built by [Alex Bouchard](https://github.com/abouchard11) at [MidnightDev](https://midnightdev.dev) · [Work with me](https://midnightdev.dev/services)
