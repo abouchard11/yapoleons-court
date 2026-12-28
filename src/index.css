@@ -190,3 +190,436 @@ html.dark .sticky-keyboard {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── First-run landing / how-to-play ──────────────────────────────────────────
+   Warm paper storefront: brand bar, two-column hero (outcome + rules + CTA) and a
+   sample verdict card that shows the share payoff. Mobile stacks in one column. */
+.court-landing {
+  --landing-ink: var(--yap-navy);
+  --landing-muted: rgba(27, 42, 74, 0.72);
+  --landing-line: rgba(27, 42, 74, 0.16);
+  --landing-line-strong: rgba(27, 42, 74, 0.48);
+  --landing-card: #fffdf8;
+  --landing-soft: rgba(232, 184, 75, 0.16);
+  --landing-btn-bg: var(--yap-navy);
+  --landing-btn-ink: var(--yap-cream);
+  --landing-accent: var(--yap-crimson);
+
+  width: 100%;
+  max-width: 1080px;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+
+.court-landing.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+html.dark .court-landing {
+  --landing-ink: #f4efe4;
+  --landing-muted: rgba(244, 239, 228, 0.7);
+  --landing-line: rgba(244, 239, 228, 0.18);
+  --landing-line-strong: rgba(244, 239, 228, 0.46);
+  --landing-card: #24242b;
+  --landing-soft: rgba(232, 184, 75, 0.12);
+  --landing-btn-bg: var(--yap-gold);
+  --landing-btn-ink: #1a1714;
+  --landing-accent: var(--yap-gold);
+}
+
+.court-landing__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid var(--landing-line);
+}
+
+.court-landing__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.court-landing__mark {
+  display: block;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  box-shadow: 0 8px 18px -12px rgba(27, 42, 74, 0.7);
+}
+
+.court-landing__name {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--landing-ink);
+}
+
+.court-landing__kicker {
+  margin: 3px 0 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--landing-muted);
+}
+
+.court-landing__maker {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--landing-muted);
+  white-space: nowrap;
+}
+
+.court-landing__maker a {
+  color: var(--landing-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--landing-line-strong);
+  text-underline-offset: 3px;
+}
+
+.court-landing__maker a:hover {
+  text-decoration-color: currentColor;
+}
+
+.court-landing__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: clamp(32px, 5.5vw, 64px);
+  padding-top: clamp(28px, 4vw, 44px);
+}
+
+.court-landing__hero {
+  min-width: 0;
+}
+
+.court-landing__eyebrow {
+  display: inline-block;
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--landing-accent);
+}
+
+.court-landing__title {
+  margin: 12px 0 0;
+  max-width: 13ch;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: clamp(40px, 5.4vw, 66px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: var(--landing-ink);
+  text-wrap: balance;
+}
+
+.court-landing__lede {
+  margin: 18px 0 0;
+  max-width: 46ch;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 1.55;
+  color: var(--landing-muted);
+}
+
+.court-landing__steps {
+  list-style: none;
+  margin: 30px 0 0;
+  padding: 0;
+  max-width: 52ch;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.court-landing__steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--landing-ink);
+}
+
+.court-landing__step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--landing-line-strong);
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--landing-ink);
+}
+
+.court-landing__actions {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.court-landing__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  max-width: 360px;
+  padding: 12px 20px;
+  border-radius: 10px;
+  border: 1.5px solid var(--landing-btn-bg);
+  background-color: var(--landing-btn-bg);
+  color: var(--landing-btn-ink);
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 24px -18px rgba(27, 42, 74, 0.65);
+  transition: transform 160ms ease-out, background-color 160ms ease-out;
+}
+
+.court-landing__cta:hover {
+  transform: translateY(-1px);
+  background-color: #24365e;
+}
+
+html.dark .court-landing__cta:hover {
+  background-color: #f2c65b;
+}
+
+.court-landing__cta:active {
+  transform: translateY(0);
+}
+
+.court-landing__cta:focus-visible {
+  outline: 3px solid var(--yap-gold);
+  outline-offset: 3px;
+}
+
+.court-landing__micro {
+  margin: 11px 0 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--landing-muted);
+}
+
+/* Sample verdict card */
+.verdict-card {
+  position: relative;
+  min-width: 0;
+  padding: 22px 22px 20px;
+  border-radius: 16px;
+  border: 1.5px solid var(--landing-line);
+  border-top: 4px solid var(--yap-gold);
+  background-color: var(--landing-card);
+  box-shadow:
+    0 26px 50px -34px rgba(27, 42, 74, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.55) inset;
+}
+
+.verdict-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.verdict-card__label {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--landing-accent);
+}
+
+.verdict-card__seal {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--landing-muted);
+}
+
+.verdict-card__caption {
+  margin: 15px 0 4px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--landing-muted);
+}
+
+.verdict-card__demand {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: var(--landing-ink);
+}
+
+.verdict-card__reply {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--yap-gold);
+  border-radius: 0 8px 8px 0;
+  background-color: var(--landing-soft);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--landing-ink);
+}
+
+.verdict-card__meter {
+  margin-top: 18px;
+}
+
+.verdict-card__meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--landing-muted);
+}
+
+.verdict-card__meter-head strong {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--landing-ink);
+}
+
+.verdict-card__of {
+  color: var(--landing-muted);
+}
+
+.verdict-card__delta {
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 75, 0.55);
+  background-color: var(--landing-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--landing-ink);
+}
+
+.verdict-card__track {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background-color: rgba(27, 42, 74, 0.14);
+  overflow: hidden;
+}
+
+html.dark .verdict-card__track {
+  background-color: rgba(244, 239, 228, 0.16);
+}
+
+.verdict-card__fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--yap-gold);
+}
+
+.verdict-card__reaction {
+  margin-top: 17px;
+  padding-top: 15px;
+  border-top: 1px solid var(--landing-line);
+}
+
+.verdict-card__reaction .verdict-card__caption {
+  margin-top: 0;
+}
+
+.verdict-card__verdict {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--landing-ink);
+}
+
+@media (max-width: 880px) {
+  .court-landing__grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: 28px;
+  }
+
+  .court-landing__title {
+    max-width: 15ch;
+  }
+
+  .verdict-card {
+    max-width: 540px;
+  }
+}
+
+@media (max-width: 540px) {
+  .court-landing__topbar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .court-landing__maker {
+    white-space: normal;
+  }
+
+  .court-landing__title {
+    font-size: clamp(36px, 10vw, 46px);
+  }
+
+  .court-landing__cta {
+    max-width: none;
+  }
+
+  .verdict-card {
+    padding: 18px 16px 16px;
+  }
+}
