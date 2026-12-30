@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   applyTurn,
   freshRound,
@@ -288,19 +288,30 @@ describe('transcriptPayload — the per-turn record echoes the judge\'s turn_tag
 });
 
 // public/privacy.html tells players: the latest round, replies and reactions included, is
-// kept on their device so they can resume, and the next round they play replaces it.
+// kept on their device so they can resume, until the first scored turn of a later round
+// replaces it.
 describe('the copy of the latest round on the player\'s device', () => {
-  beforeEach(() => _resetForTesting());
+  beforeEach(() => {
+    _resetForTesting();
+    const disk = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => disk.get(k) ?? null,
+      setItem: (k: string, v: string) => { disk.set(k, v); },
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('restores the replies, reactions and tags of an unfinished round', () => {
+  it('restores the replies, reactions and tags of an unfinished round after a restart', () => {
     const played = applyTurn(startState(), 'my first line', { ...result(20, 'He considers it.'), turnTag: 'ab'.repeat(32) });
     saveRound(played);
+    _resetForTesting(); // a restart: only what reached the device's storage is left
     expect(loadRound(1)).toEqual(played);
   });
 
-  it('is replaced by the next round played', () => {
+  it('is replaced by the first scored turn of a later round', () => {
     saveRound(applyTurn(startState(), 'yesterday\'s line', result(20)));
     saveRound(applyTurn(startState({ day: 2 }), 'today\'s line', result(10)));
+    _resetForTesting();
     expect(loadRound(1)).toBeNull();
     expect(loadRound(2)!.turns.map((t) => t.reply)).toEqual(['today\'s line']);
   });

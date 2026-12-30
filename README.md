@@ -70,7 +70,7 @@ brevity isn't economy, groveling isn't nerve — so it can't ride a high-weight 
 The axis weights shift daily, so no single winning template survives.
 
 **3 — Denial-of-wallet.** Every layer bounds spend:
-- a **3-turn daily cap** is the primary economic ceiling (one player can cost at most 3 model calls/day);
+- a **3-turn daily cap** is the primary economic ceiling (one player gets at most 3 judged turns a day);
 - per-IP and per-user **rate limits** backstop it;
 - an in-process **concurrency damper** with a **TOCTOU-safe atomic slot reservation** (the
   check-and-increment run with no `await` between them, so a burst can't all pass the gate

@@ -38,9 +38,16 @@ describe('what the pages promise about replies', () => {
     expect(privacy).toContain('we do not save your reply text in our database after the round is scored');
   });
 
-  it('privacy.html says the latest round, replies included, stays on the player\'s device', () => {
-    // src/round.ts saveRound keeps it there so an unfinished round can be resumed.
-    expect(page('privacy.html')).toContain('Your latest round is kept there too, including the replies you typed');
+  it('privacy.html says what stays on the player\'s device, and until when', () => {
+    // src/round.ts saveRound. Only a scored turn is saved, so a refused reply replaces nothing.
+    const privacy = page('privacy.html');
+    expect(privacy).toContain('the replies you typed and Yapoleon\'s reactions, so you can pick up where you left off');
+    expect(privacy).toContain('until the first scored turn of a later round replaces it');
+  });
+
+  it('privacy.html says a round\'s earlier replies are sent to our server again', () => {
+    // src/RoundScreen.tsx: priorReplies to the judge, transcriptPayload to the recorder.
+    expect(page('privacy.html')).toContain('sends our server the replies you already gave in that round');
   });
 
   it('terms.html makes the same promise', () => {
@@ -100,7 +107,7 @@ describe('what the code does with replies', () => {
     return { ok: false, status, json: () => Promise.resolve({ error: { code: status, status: code, message } }) };
   }
 
-  async function judgeReply(reply = REPLY) {
+  async function judgeReply(reply = REPLY, priorReplies = [PRIOR_REPLY]) {
     const res = {
       statusCode: null, body: null,
       setHeader() {},
@@ -112,7 +119,7 @@ describe('what the code does with replies', () => {
     await judge({
       method: 'POST',
       headers: { origin: 'https://court.yapoleon.com', authorization: 'Bearer test-player-token' },
-      body: { scene: 'Justify the statue I have not yet commissioned.', reply, priorReplies: [PRIOR_REPLY] },
+      body: { scene: 'Justify the statue I have not yet commissioned.', reply, priorReplies },
     }, res);
     await vi.waitFor(() => expect(db.rows).toHaveLength(before + 1));
     return res;
@@ -154,13 +161,38 @@ describe('what the code does with replies', () => {
   });
 
   it('leaves the same log entry for two different replies, apart from the time', async () => {
-    await judgeReply('Quillfeather cannot smirk, Sire.');
-    await judgeReply('A rather longer answer about bridges, drums and the price of bronze.');
+    await judgeReply('Quillfeather cannot smirk, Sire.', ['Buy a looking-glass instead.']);
+    await judgeReply('A longer answer about bridges, drums and the price of bronze.', ['Rome had better taste.', 'So did I.']);
     const [first, second] = db.rows.map(({ created_at, latency_ms, ...rest }) => rest);
     expect(second).toEqual(first);
   });
 
-  it('keeps analytics to usage events: no session recording and no page text', () => {
+  it('sends analytics only the events and fields listed here', () => {
+    // As written in the code. Before adding one, check it against the Analytics section of
+    // public/privacy.html. A number or a category is the most it may say about a reply.
+    const src = fileURLToPath(new URL('../src/', import.meta.url));
+    const code = readdirSync(src, { recursive: true })
+      .filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'))
+      .map((f) => readFileSync(src + f, 'utf8')).join('\n');
+    const events = [...code.matchAll(/trackEvent\('(\w+)', \{([^{}]*)\}\)/g)]
+      .map(([, name, fields]) => `${name}: ${fields.replace(/\s+/g, ' ').replace(/, $/, '').trim()}`);
+    expect(events).toHaveLength(code.match(/trackEvent\(/g).length); // none written another way
+    expect([...new Set(events)].sort()).toEqual([
+      'card_generated: player_id: getPlayerId(), outcome: data.outcome, turns_used: data.turnsUsed',
+      'court_greeting_shown: variant: greeting.variant',
+      'court_judge_error: status: lastError.status ?? -1, code: lastError.code ?? \'network_error\'',
+      'court_judge_error: status: res.status, code: code ?? \'none\'',
+      'court_judge_ok: dominant_axis: result.dominantAxis, delta: result.favorDelta',
+      'court_moderation_flagged: category: typeof category === \'string\' ? category : \'red_line\'',
+      'round_completed: player_id: getPlayerId(), outcome: next.status, turns_used: next.turns.length, final_favor: next.favor',
+      'round_started: player_id: getPlayerId(), day, tier: \'fairfight\'',
+      'share_attempted: player_id: getPlayerId(), outcome: data.outcome, method: \'download\'',
+      'share_attempted: player_id: getPlayerId(), outcome: data.outcome, method: \'os_share\'',
+      'turn_submitted: player_id: getPlayerId(), turn_index: round.turns.length, reply_length: text.length',
+    ]);
+  });
+
+  it('keeps session recording and page text out of analytics', () => {
     // Yapoleon's reaction can quote the reply, so the text on the page counts too.
     const setup = source('src/main.tsx');
     expect(setup).toContain('disable_session_recording: true');

@@ -57,10 +57,11 @@ const PRICE = {
 // number). thoughts_tokens are folded into the output side (billed at outputPerM).
 const PRIMARY_MODEL = 'gemini-3.5-flash';
 
-// ── The per-round Gemini-call envelope (COST-01, verified in code). ──────────
+// ── The per-round envelope (COST-01, verified in code). ─────────────────────
 // judge: <=3 (one/turn, 3-turn cap); the greeting uses fixed lines, no model call
-// => MAX 3 calls per completed round.
-const MAX_CALLS_PER_ROUND = 3;
+// => at most 3 judged turns per completed round. A retry or the fallback model adds a
+// request for the same turn, so this is not a hard cap on requests.
+const MAX_JUDGED_TURNS_PER_ROUND = 3;
 
 const EVENTS_TABLE = 'court_observability_events';
 const ROUNDS_TABLE = 'court_rounds';
@@ -255,7 +256,7 @@ async function main() {
       source: PRICING_SOURCE,
       reverify_note: `RE-VERIFY at ${PRICING_SOURCE} at execution time (D-08); bump PRICING_VERIFIED_ON.`,
     },
-    envelope: { max_calls_per_round: MAX_CALLS_PER_ROUND },
+    envelope: { max_judged_turns_per_round: MAX_JUDGED_TURNS_PER_ROUND },
     per_day: perDay.map((d) => {
       const cost = callCost(d.inTok, d.outTok, d.thinkTok);
       return {
@@ -294,7 +295,7 @@ async function main() {
       `(thoughts @ output rate) — verified ${PRICING_VERIFIED_ON} (${PRICING_SOURCE})`,
   );
   console.log(`  RE-VERIFY pricing at execution time (D-08). fallback gemini-2.5-flash is cheaper ($0.30/$2.50).`);
-  console.log(`envelope: <= ${MAX_CALLS_PER_ROUND} Gemini calls per completed round (one per judged turn)\n`);
+  console.log(`envelope: <= ${MAX_JUDGED_TURNS_PER_ROUND} judged turns per completed round (one Gemini call each, plus any retry)\n`);
 
   if (report.per_day.length === 0) {
     console.log('(no status-200 observability rows in the window — nothing to aggregate yet)');

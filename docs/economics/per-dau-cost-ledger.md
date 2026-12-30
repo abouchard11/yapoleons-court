@@ -6,19 +6,19 @@
 
 ---
 
-## 1. The per-round Gemini-call envelope (≤ 3 calls)
+## 1. The per-round envelope (≤ 3 judged turns)
 
-Every completed round makes **at most 3** Gemini calls. Verified in code (COST-01, already shipped):
+A completed round has **at most 3** judged turns, and a judged turn makes one Gemini call. Verified in code (COST-01, already shipped):
 
 | Call | Source | Mode | Count | Note |
 |------|--------|------|-------|------|
 | Greeting | `api/court-greeting.js` | — | **0** | Fixed lines chosen from round results, no model call. |
 | Judge | `api/court-judge.js` | `judge` | **≤ 3** | One per turn, hard 3-turn cap (`MAX_TURNS = 3`). |
-| **Total** | | | **≤ 3** | **MAX 3 Gemini calls per completed round.** |
+| **Total** | | | **≤ 3** | **At most 3 judged turns per completed round.** |
 
-This is the model-agnostic ceiling: it holds regardless of price. The 3-turn cap is the primary economic bound; the ≤3 envelope is what the gate below asserts.
+This ceiling on judged turns is model-agnostic: it holds regardless of price. The 3-turn cap is the primary economic bound; the ≤3 envelope is what the gate below asserts.
 
-The envelope counts judged turns. A retry after a failed call, or a switch to the fallback model, sends one more request for the same turn; the ledger counts the turn once.
+It counts turns, not requests. A retry after a failed call, or a switch to the fallback model, sends one more request for the same turn. The `calls` figures in the ledger are log rows with status 200, so they also include blocked replies and cached reactions, which make no model call.
 
 ---
 
@@ -27,7 +27,7 @@ The envelope counts judged turns. A retry after a failed call, or a switch to th
 The cost gate is stated in **tokens**, not dollars, so it survives a price change:
 
 ```
-GATE:  avg calls/round ≤ 3           (the envelope above)
+GATE:  avg judged turns/round ≤ 3    (the envelope above)
   AND  avg total_tokens/DAU ≤ BUDGET_TOKENS
 ```
 
