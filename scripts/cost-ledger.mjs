@@ -48,7 +48,7 @@ import { createClient } from '@supabase/supabase-js';
 const PRICING_VERIFIED_ON = '2026-07-01'; // ai.google.dev/gemini-api/docs/pricing
 const PRICING_SOURCE = 'https://ai.google.dev/gemini-api/docs/pricing';
 const PRICE = {
-  // gemini-3.5-flash — the primary judge/greeting/summarizer model.
+  // gemini-3.5-flash — the primary judge model.
   'gemini-3.5-flash': { inputPerM: 1.50, outputPerM: 9.00 },
   // gemini-2.5-flash — the fallback model. CHEAPER; cost is dominated by 3.5-flash.
   'gemini-2.5-flash': { inputPerM: 0.30, outputPerM: 2.50 },
@@ -58,9 +58,9 @@ const PRICE = {
 const PRIMARY_MODEL = 'gemini-3.5-flash';
 
 // ── The per-round Gemini-call envelope (COST-01, verified in code). ──────────
-// greeting: 1 (cold-start = 0, deterministic), judge: <=3 (one/turn, 3-turn cap),
-// summarizer: 1 (terminal round only) => MAX 5 calls per completed round (D-08).
-const MAX_CALLS_PER_ROUND = 5;
+// judge: <=3 (one/turn, 3-turn cap); the greeting uses fixed lines, no model call
+// => MAX 3 calls per completed round.
+const MAX_CALLS_PER_ROUND = 3;
 
 const EVENTS_TABLE = 'court_observability_events';
 const ROUNDS_TABLE = 'court_rounds';
@@ -294,7 +294,7 @@ async function main() {
       `(thoughts @ output rate) — verified ${PRICING_VERIFIED_ON} (${PRICING_SOURCE})`,
   );
   console.log(`  RE-VERIFY pricing at execution time (D-08). fallback gemini-2.5-flash is cheaper ($0.30/$2.50).`);
-  console.log(`envelope: <= ${MAX_CALLS_PER_ROUND} Gemini calls per completed round (greeting + <=3 judge + summarizer)\n`);
+  console.log(`envelope: <= ${MAX_CALLS_PER_ROUND} Gemini calls per completed round (one per judged turn)\n`);
 
   if (report.per_day.length === 0) {
     console.log('(no status-200 observability rows in the window — nothing to aggregate yet)');

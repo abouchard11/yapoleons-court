@@ -485,8 +485,7 @@ export async function recordYapoleonEvent(payload) {
 
   // Schedule the insert on the request's post-response lifetime so a slow (cold-tail)
   // Supabase insert finishes instead of being killed when the response returns, then
-  // RETURN the promise so the summarizer (which awaits inside waitUntil(buildDossier))
-  // completes its insert inside that already-extended lifetime.
+  // RETURN the promise so a caller may await the insert.
   try { waitUntil(insertPromise); } catch { /* no request context (tests/CLI) — promise still runs */ }
   return insertPromise;
 }

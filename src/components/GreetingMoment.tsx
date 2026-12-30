@@ -2,11 +2,6 @@
 // to EndState (eyebrow + Display 28px line + reveal), but a PRE-round beat and NAVY-keyed
 // — a greeting is neither a win nor a loss, so it never touches the reserved gold (the
 // favor channel). Shown once per round open, then dismissed into the demand.
-//
-// Hallucination guard (UI-SPEC Presentation Contract): the callback fragment renders
-// ONLY when greeting.callback carries BOTH a non-empty fragment AND a turnId. Absent ⇒
-// the line renders alone. There is NO client path that synthesizes a callback from any
-// other field; variant:'coldstart' carries no callback by contract.
 
 import { useEffect, useState } from 'react';
 import type { GreetingPayload } from '../court-dossier';
@@ -36,9 +31,6 @@ export default function GreetingMoment({ greeting, onContinue }: GreetingMomentP
     const id = window.setTimeout(() => setShown(true), 20);
     return () => window.clearTimeout(id);
   }, [greeting.line]);
-
-  // The ONLY callback gate: BOTH fields required. No other field can produce a callback.
-  const hasCallback = Boolean(greeting.callback?.fragment && greeting.callback?.turnId);
 
   return (
     <section
@@ -85,25 +77,6 @@ export default function GreetingMoment({ greeting, onContinue }: GreetingMomentP
       >
         {greeting.line}
       </p>
-
-      {/* The grounded callback — the player's OWN verbatim line, shown ONLY when the
-          payload carries a real fragment + turnId. This is the "he remembers YOU" proof;
-          it is never synthesized client-side. Quoted, muted navy sub-line. */}
-      {hasCallback && (
-        <p
-          style={{
-            fontFamily: 'Inter, system-ui, sans-serif',
-            fontSize: '15px',
-            fontStyle: 'italic',
-            lineHeight: 1.45,
-            color: 'rgba(27, 42, 74, 0.7)',
-            margin: 0,
-            maxWidth: '28rem',
-          }}
-        >
-          “{greeting.callback!.fragment}”
-        </p>
-      )}
 
       {/* Continue affordance — a real focusable button at the 48px touch-target floor.
           A native <button> advances on click AND on Enter/Space (keyboard a11y). */}

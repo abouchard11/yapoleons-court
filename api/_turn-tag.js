@@ -23,8 +23,8 @@
 //                a tag minted yesterday cannot be recorded into today's round).
 //   turnIndex  — binds it to a slot, so a +52 cannot be echoed three times.
 //   favorDelta — the number itself, so it cannot be inflated in transit.
-//   reply hash — the judged text, so the persisted court_turns transcript (the
-//                dossier's extractive source of truth) is the text that was judged.
+//   reply hash — the judged text, so a delta cannot be moved to a different reply.
+//                The recorder checks the hash and drops the text; it is never saved.
 //
 // Chosen over persisting turns at judge time because it needs no migration, no
 // DB access on the judge path (the degrade path and the no-Supabase tests stay
