@@ -70,7 +70,7 @@ brevity isn't economy, groveling isn't nerve — so it can't ride a high-weight 
 The axis weights shift daily, so no single winning template survives.
 
 **3 — Denial-of-wallet.** Every layer bounds spend:
-- a **3-turn daily cap** is the primary economic ceiling (one player can cost at most 3 model calls/day);
+- a **3-turn daily cap** is the primary economic ceiling (a round has at most 3 judged turns);
 - per-IP and per-user **rate limits** backstop it;
 - an in-process **concurrency damper** with a **TOCTOU-safe atomic slot reservation** (the
   check-and-increment run with no `await` between them, so a burst can't all pass the gate
@@ -110,13 +110,18 @@ response degrades the client to an error state with **no turn consumed** — nev
 meter. Every outcome is recorded out-of-band via `@vercel/functions` `waitUntil` so
 observability never adds latency to the user's request.
 
-## The memory moat
+## What he remembers
 
-Yapoleon remembers you. A server-side dossier tracks your standing, and two *voice-only*
-signals — own-history anti-repeat and rhetorical-shape decay — let him call out a repeated
-move in character. Both are computed deterministically, appended to the *same* judge prompt
-(zero extra model calls), and — the hard invariant — **never enter the favor math**: a stale
-line simply scores low on merit, identically for every player.
+Yapoleon knows a returning player by their results. The server keeps each round's day, turns
+used, final favor and outcome, and builds the greeting and the streak from those. What players
+type is not kept: each reply is checked against the judge's signature when the round is
+recorded, then dropped. The `court_turns` and `court_dossier` tables in the migrations come from
+an earlier version; nothing reads or writes them now.
+
+Within a round he still notices a line you have already tried, using the earlier replies the
+client sends along with the new one. That check is deterministic and rides the *same* judge
+prompt, so it costs no extra model call. The hard invariant holds here too: it **never enters
+the favor math**. A stale line simply scores low on merit, identically for every player.
 
 ---
 

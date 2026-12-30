@@ -2,20 +2,20 @@
 // COST-04 — concurrency damper is TOCTOU-safe (regression for the reservation race).
 //
 // The bug: the over-threshold CHECK (`inFlightJudgeCount >= MAX_CONCURRENT_JUDGE`)
-// was separated from the INCREMENT by an `await readShapeNotes(...)`. Under a burst,
-// every request read the counter below the threshold BEFORE any of them incremented,
-// so they ALL entered the model loop — blowing past MAX_CONCURRENT_JUDGE.
+// was separated from the INCREMENT by an `await` (a database read, since removed). Under
+// a burst, every request read the counter below the threshold BEFORE any of them
+// incremented, so they ALL entered the model loop — blowing past MAX_CONCURRENT_JUDGE.
 //
 // The fix reserves the slot atomically: `inFlightJudgeCount += 1` runs immediately
 // after the degrade branch, with NO await between the check and the increment, and
-// the surrounding `try { … } finally { inFlightJudgeCount -= 1 }` now encloses the
-// readShapeNotes await (no counter leak if it throws).
+// the surrounding `try { … } finally { inFlightJudgeCount -= 1 }` encloses every await
+// that follows (no counter leak if one throws).
 //
 // This file sets MAX_CONCURRENT_JUDGE=2 BEFORE importing the handler (the constant is
 // read at module load), fires a concurrent burst while holding the model `fetch`
 // pending (so the reserved slots stay occupied), and asserts EXACTLY the threshold
 // reaches the model while the excess take the cached degrade path. It also asserts,
-// structurally, that the increment precedes the readShapeNotes await in the source.
+// structurally, that the increment precedes the awaited model call in the source.
 // ============================================================================
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -26,11 +26,10 @@ import { fileURLToPath } from 'node:url';
 // constant in court-judge.js, so the env has to be in place before the module evaluates.
 const THRESHOLD = 2;
 process.env.MAX_CONCURRENT_JUDGE = String(THRESHOLD);
-process.env.GEMINI_API_KEY = 'test-key-concurrency';
+process.env.GEMINI_API_KEY = 'test-key-concurrency'; // secret-scan:allow made-up test value, the model is mocked
 process.env.COURT_TURN_SECRET = 'test-turn-secret'; // required at request time (fail closed)
 delete process.env.DEGRADE_MODE;
-// No Supabase env → getSupabaseClient() returns null → readShapeNotes short-circuits
-// to [] (it stays on the happy path; the point is the ORDERING of check vs increment).
+// No Supabase env → the event log is skipped (the judge itself never uses the database).
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -119,19 +118,18 @@ describe('COST-04 — concurrency reservation is atomic with the check (TOCTOU r
     expect(fetchCallCount).toBe(THRESHOLD);
   });
 
-  it('structurally: the slot is reserved (increment) BEFORE the readShapeNotes await', () => {
-    // The reservation must precede the readShapeNotes await, else the check→increment
-    // pair is not atomic. This guards the ordering against a future refactor that
-    // reintroduces an await between the over-threshold check and the increment.
-    // Match the CODE statements (not prose): the increment statement and the actual
-    // readShapeNotes CALL (with its argument), so a comment mentioning the await does
-    // not skew the offsets.
+  it('structurally: the slot is reserved (increment) BEFORE the awaited model call', () => {
+    // The reservation must precede the first await past the check, else the
+    // check→increment pair is not atomic. This guards the ordering against a future
+    // refactor that reintroduces an await between the over-threshold check and the
+    // increment. Match the CODE statements (not prose): the increment statement and the
+    // actual model CALL (with its argument), so a comment does not skew the offsets.
     const incrementIdx = PROD_COURT_JUDGE_JS.indexOf('inFlightJudgeCount += 1;');
-    const readShapeCallIdx = PROD_COURT_JUDGE_JS.indexOf('await readShapeNotes(getSupabaseClient()');
+    const modelCallIdx = PROD_COURT_JUDGE_JS.indexOf('await callModelWithRetry(model, geminiBody');
     expect(incrementIdx).toBeGreaterThan(-1);
-    expect(readShapeCallIdx).toBeGreaterThan(-1);
-    // The reservation must precede the readShapeNotes await — the whole fix.
-    expect(incrementIdx).toBeLessThan(readShapeCallIdx);
+    expect(modelCallIdx).toBeGreaterThan(-1);
+    // The reservation must precede the awaited model call — the whole fix.
+    expect(incrementIdx).toBeLessThan(modelCallIdx);
 
     // The over-threshold check sits just above the reservation, and the ONLY code on
     // the fall-through path between them is the synchronous degrade `if` (which

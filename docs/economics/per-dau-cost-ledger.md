@@ -6,18 +6,19 @@
 
 ---
 
-## 1. The per-round Gemini-call envelope (≤ 5 calls)
+## 1. The per-round envelope (≤ 3 judged turns)
 
-Every completed round makes **at most 5** Gemini calls. Verified in code (COST-01, already shipped):
+A completed round has **at most 3** judged turns, and a judged turn normally makes one Gemini call. Verified in code (COST-01, already shipped):
 
 | Call | Source | Mode | Count | Note |
 |------|--------|------|-------|------|
-| Greeting | `api/court-greeting.js` | `greeting` | **1** | Cold-start greeting = **0** (deterministic, no model call). |
+| Greeting | `api/court-greeting.js` | — | **0** | Fixed lines chosen from round results, no model call. |
 | Judge | `api/court-judge.js` | `judge` | **≤ 3** | One per turn, hard 3-turn cap (`MAX_TURNS = 3`). |
-| Summarizer | `api/court-record-round.js` | `summarizer` | **1** | Terminal round only. |
-| **Total** | | | **≤ 5** | **MAX 5 Gemini calls per completed round (D-08).** |
+| **Total** | | | **≤ 3** | **At most 3 judged turns per completed round.** |
 
-This is the model-agnostic ceiling: it holds regardless of price. The 3-turn cap is the primary economic bound; the ≤5 envelope is what the gate below asserts.
+This ceiling on judged turns is model-agnostic: it holds regardless of price. The 3-turn cap is the primary economic bound; the ≤3 envelope is what the gate below asserts.
+
+It counts turns, not requests. A retry after a failed call, or a switch to the fallback model, sends one more request for the same turn. The `calls` figures in the ledger are log rows with status 200, so they also include blocked replies and cached reactions, which make no model call.
 
 ---
 
@@ -26,7 +27,7 @@ This is the model-agnostic ceiling: it holds regardless of price. The 3-turn cap
 The cost gate is stated in **tokens**, not dollars, so it survives a price change:
 
 ```
-GATE:  avg calls/round ≤ 5           (the envelope above)
+GATE:  avg judged turns/round ≤ 3    (the envelope above)
   AND  avg total_tokens/DAU ≤ BUDGET_TOKENS
 ```
 
@@ -34,9 +35,8 @@ GATE:  avg calls/round ≤ 5           (the envelope above)
 
 **How the provisional number was pinned (from the envelope, not measured):**
 - A judge call carries the full baseline system prompt + the framed scene + the player reply + the rubric directive, and returns a small structured JSON reaction plus a `thinkingLevel:'low'` thought budget. Estimate ≈ 2.5–3.5K total tokens/judge call.
-- Greeting and summarizer calls are lighter (≈ 1–2K total tokens each).
-- A worst-case completed round (3 judged turns + greeting + summarizer) ≈ `3×3K + 2×1.5K` ≈ **12K tokens**, with headroom to ~15K for long replies/scenes.
-- Assuming ~1 completed round / DAU / day (a **daily** game — one scored round per player per day by the `court_rounds` replay lock), the per-DAU token draw ≈ the per-round draw. **20,000 tokens/DAU/day** sits just above the worst-case single-round envelope, leaving margin for the rare multi-interaction day without hiding a runaway.
+- A worst-case completed round (3 judged turns) ≈ `3×3K` ≈ **9K tokens**, with headroom to ~12K for long replies/scenes.
+- Assuming ~1 completed round / DAU / day (a **daily** game — one scored round per player per day by the `court_rounds` replay lock), the per-DAU token draw ≈ the per-round draw. **20,000 tokens/DAU/day** was pinned when a round could make 5 calls (≈ 12–15K tokens), so it now sits well above the worst-case single round. Tighten it with the first live measurement.
 - **This is a ceiling to measure against, not a measured baseline.** Run `node scripts/cost-ledger.mjs --days 7` once real traffic accrues and re-pin `BUDGET_TOKENS` to `~1.3×` the observed `tokens/DAU` p90. Mark the refined value with its measurement date.
 
 **Reporting both numbers:** the ledger reports the **token tally** (durable, model-agnostic — the gate) AND the **$ translation** (model-specific — the business number). The token tally is the one that does not rot.
@@ -50,7 +50,7 @@ GATE:  avg calls/round ≤ 5           (the envelope above)
 
 | Model | Input ($/1M tok) | Output ($/1M tok) | Role |
 |-------|------------------|-------------------|------|
-| **gemini-3.5-flash** | **$1.50** | **$9.00** | Primary (judge + greeting + summarizer). The ledger prices the aggregate at THIS rate. |
+| **gemini-3.5-flash** | **$1.50** | **$9.00** | Primary (judge). The ledger prices the aggregate at THIS rate. |
 | gemini-2.5-flash (fallback) | $0.30 | $2.50 | Cheaper fallback. Cost is **dominated by 3.5-flash + thoughts tokens.** |
 
 **Thoughts/thinking tokens are billed at the OUTPUT rate** (confirmed at the pricing page + the thinking docs). `normalizeTokenUsage` folds `thoughtsTokenCount` into the token columns; the $ formula bills them at output:

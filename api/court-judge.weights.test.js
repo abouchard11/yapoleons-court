@@ -88,7 +88,7 @@ describe('court-judge — axis weights are SERVER-owned', () => {
     process.env.GEMINI_API_KEY = 'test-key';
     process.env.COURT_TURN_SECRET = SECRET;
     delete process.env.DEGRADE_MODE;
-    // No Supabase env → readShapeNotes short-circuits to [] (no DB on this path).
+    // No Supabase env → the event log is skipped (no DB on this path).
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     vi.stubGlobal('fetch', vi.fn(modelOk));

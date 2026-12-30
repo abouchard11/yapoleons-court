@@ -104,32 +104,27 @@ export const reportPayload = (s: RoundState, rubricVersion: string): RoundReport
   outcome: s.status === 'playing' ? 'in_progress' : s.status,
 });
 
-// One per-turn transcript record sent to /api/court-record-round (MEM-02). The
-// server persists these verbatim into court_turns (the extractive source of truth)
-// and, on a terminal round, summarizes the dossier from them. Since 2026-10-23 each
-// record also carries the judge's turn_tag: the server verifies it against
+// One per-turn record sent to /api/court-record-round. Since 2026-10-23 each record
+// carries the judge's turn_tag: the server verifies it against
 // {player, day, position, favor_delta, reply} and refuses to count a delta it did
 // not issue — so the recorded outcome is derived from these, not from RoundReport.
+// The reply is sent only for that check; the server never saves it (public/privacy.html).
 export interface TurnRecord {
   turn_index: number;
   reply: string;
-  reaction: string;
   favor_delta: number;
-  dominant_axis: string;
   turn_tag?: string;
 }
 
-// Project the live turns[] into the per-turn transcript — a trivial map over the
-// existing RoundState (NO schema change). reply rides verbatim (the quote source —
-// and the text the tag was signed over, so it must NOT be trimmed or altered here);
-// reaction/favor_delta/dominant_axis are the judge's recorded result for that turn.
+// Project the live turns[] into the per-turn records — a trivial map over the
+// existing RoundState (NO schema change). reply rides verbatim (it is the text the tag
+// was signed over, so it must NOT be trimmed or altered here); favor_delta is the
+// judge's recorded result for that turn.
 export const transcriptPayload = (s: RoundState): TurnRecord[] =>
   s.turns.map((t, i) => ({
     turn_index: i,
     reply: t.reply,
-    reaction: t.result.reaction,
     favor_delta: t.result.favorDelta,
-    dominant_axis: t.result.dominantAxis,
     ...(t.result.turnTag ? { turn_tag: t.result.turnTag } : {}),
   }));
 

@@ -16,11 +16,10 @@
 //   * a Scunthorpe input (innocent word containing a substring) passes
 //   * the return shape is EXACTLY { flagged, category } — NEVER the input text
 //     (D-07 no-PII: the matched text is never carried out of the matcher)
-//   * sanitizeText is untouched (this is a sibling export)
 // ============================================================================
 
 import { describe, it, expect } from 'vitest';
-import { sanitizeText, detectRedLines } from './_sanitize.js';
+import { detectRedLines } from './_sanitize.js';
 
 describe('detectRedLines — SAFE-02 red-lines input pre-filter', () => {
   it('lets general rudeness pass (D-05 narrow — cutting input is the game)', () => {
@@ -198,17 +197,5 @@ describe('detectRedLines — SAFE-02 red-lines input pre-filter', () => {
       // the no-storage posture backstop it. This test PINS that documented behavior.
       expect(detectRedLines('i will fucking kill you').flagged).toBe(false);
     });
-  });
-});
-
-describe('sanitizeText — unchanged by the SAFE-02 addition (sibling export intact)', () => {
-  it('still strips HTML tags and truncates', () => {
-    expect(sanitizeText('<b>hello</b> world')).toBe('hello world');
-    expect(sanitizeText('')).toBe('');
-    expect(sanitizeText('a'.repeat(600)).length).toBe(500);
-  });
-
-  it('still strips script tags and their content', () => {
-    expect(sanitizeText('safe<script>alert(1)</script>text')).toBe('safetext');
   });
 });

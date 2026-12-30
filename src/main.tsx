@@ -15,6 +15,11 @@ if (import.meta.env.VITE_POSTHOG_KEY) {
     capture_pageview: true,
     capture_pageleave: true,
     autocapture: true,
+    // Usage events only, as public/privacy.html describes them. A recording or the page's
+    // text would keep the player's words: Yapoleon's reaction can quote the reply. Set here
+    // because the dashboard can switch recording on remotely, and this setting wins.
+    disable_session_recording: true,
+    mask_all_text: true,
   })
   // Stamp every PostHog event with the platform. iOS WKWebView has $host=localhost
   // (capacitor.config.ts ios.scheme:'App'), so host filters drop it; app_platform is

@@ -46,17 +46,17 @@
 -->
 <body>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: June 15, 2026</p>
+  <p class="updated">Last updated: December 30, 2026</p>
   <p class="nav"><a href="/">← Back to Yapoleon's Court</a> · <a href="/terms">Terms of Service</a></p>
 
   <p>Yapoleon's Court is a daily game operated by MidnightDev ("we", "us"). You charm Yapoleon — a haughty AI emperor — with a short free-text reply to his daily demand, and an AI judges your wit. This policy explains what information we handle, why, and the choices you have. <strong>You play anonymously: there is no account, no sign-up, and we do not ask for your name, email, or any personal details.</strong></p>
 
   <h2>Information We Collect</h2>
   <ul>
-    <li><strong>Gameplay data (on your device):</strong> your daily round progress, turns used, favor score, outcome, standing/streak, appearance preference, and onboarding state are stored locally in your browser or iOS app storage. We do not receive this local data.</li>
-    <li><strong>Anonymous play token:</strong> on first launch we mint a random, opaque identifier (a UUID) and store it on your device and in our database so your daily round and standing persist across sessions. This token carries <strong>no personal information</strong> — it is not linked to your name, email, or contact details, because we never collect those.</li>
-    <li><strong>Round results (in our database):</strong> for each daily round we store your anonymous token, the day, the day's rubric version, how many turns you used, your final favor score, and the outcome (won or lost). We do <strong>not</strong> store the text of your replies and we store no personal information.</li>
-    <li><strong>AI request context:</strong> the free-text reply you send is transmitted through our server to our AI provider (Google Gemini) to be scored and to generate Yapoleon's in-character reaction. We do not attach your token, name, or any identifier to the AI prompt, and we do not save your reply text in our database after the round is scored.</li>
+    <li><strong>Gameplay data (on your device):</strong> your latest round, and whether you have seen the introduction, are stored locally in your browser or iOS app storage. The saved round includes your score, the outcome, the replies you typed and Yapoleon's reactions, so you can pick up where you left off. It stays on your device until the first scored turn of a later round replaces it, or until you clear your browser or app data. What the app sends to us is described in the points below.</li>
+    <li><strong>Anonymous play token:</strong> on first launch we mint two random, opaque identifiers (UUIDs), a play token and a player ID. We store both on your device and in our database, with the time of your last visit, so your daily round and standing persist across sessions. This token carries <strong>no personal information</strong> — it is not linked to your name, email, or contact details, because we never collect those.</li>
+    <li><strong>Round results (in our database):</strong> for each daily round we store your anonymous player ID, the day, the day's rubric version, how many turns you used, your favor score, and the outcome (in progress, won or lost). We do <strong>not</strong> store the text of your replies and we store no personal information.</li>
+    <li><strong>AI request context:</strong> the free-text reply you send is transmitted through our server to our AI provider (Google Gemini) to be scored and to generate Yapoleon's in-character reaction. During a round, the app also sends our server the replies you already gave in that round, to notice a repeated line and to check your score before the result is saved. We do not attach your token, name, or any identifier to the AI prompt, and we do not save your reply text in our database after the round is scored.</li>
     <li><strong>Analytics:</strong> aggregate, non-identifying usage events — such as a round starting or completing — measured with Google Analytics 4 and PostHog (see Cookies &amp; Analytics below).</li>
     <li><strong>Technical data:</strong> our hosting, API, analytics, and security systems process standard technical data such as IP address, device/browser details, request timing, and error logs. We use your IP address transiently to rate-limit abuse of the AI; we do not store it as part of your gameplay record.</li>
   </ul>
@@ -73,14 +73,14 @@
   <p>We use Google Analytics 4 and PostHog to understand aggregate usage. These tools set cookies and similar identifiers (for example, a randomly generated client ID) on your device to measure sessions and events. We do not use advertising cookies, we do not run behavioral advertising, and we do not sell or share your data. Because play is anonymous, these analytics events are not tied to any personal identity. Where required by law, we will ask for your consent before setting non-essential analytics cookies.</p>
 
   <h2>AI Features</h2>
-  <p>Yapoleon's Court uses Google Gemini to power the game: it scores your reply against the day's hidden rubric and writes Yapoleon's reaction. Prompts contain only gameplay context — the day's demand and your reply — never your personal information (we hold none). See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> for how Google processes this data.</p>
+  <p>Yapoleon's Court uses Google Gemini to power the game: it scores your reply against the day's hidden rubric and writes Yapoleon's reaction. Prompts contain only gameplay context — the day's demand, your reply and, if you repeat a line, a note saying so. We never add personal information to them (we hold none), so please leave yours out of your replies. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> for how Google processes this data.</p>
 
   <h2>Third-Party Services</h2>
   <p>We share data only with service providers that help us run Yapoleon's Court, and only as needed to provide their service:</p>
   <ul>
     <li><strong>Vercel</strong> — hosting and serverless APIs. See <a href="https://vercel.com/legal/privacy-policy">Vercel's Privacy Policy</a>.</li>
     <li><strong>Google</strong> — Gemini (AI judging and reactions) and Google Analytics 4 (web analytics).</li>
-    <li><strong>Supabase</strong> — database storage for the anonymous play token and round results. See <a href="https://supabase.com/privacy">Supabase's Privacy Policy</a>.</li>
+    <li><strong>Supabase</strong> — database storage for the anonymous play token, round results and technical logs. See <a href="https://supabase.com/privacy">Supabase's Privacy Policy</a>.</li>
     <li><strong>PostHog</strong> — product analytics (anonymous session and gameplay events). See <a href="https://posthog.com/privacy">PostHog's Privacy Policy</a>.</li>
   </ul>
 
@@ -88,7 +88,7 @@
   <p>Our providers are based in the United States and may process data there. Where you access Yapoleon's Court from outside the U.S., the limited technical and analytics data described above may be transferred to and processed in the United States.</p>
 
   <h2>Data Retention</h2>
-  <p>Local gameplay data stays on your device until you clear it (for example, by clearing your browser storage or deleting the app). Your anonymous token and round results are retained so your standing persists; because they contain no personal information, they cannot be used to identify you. You can sever the link to your saved standing at any time by clearing local app data, which detaches your device from the anonymous token.</p>
+  <p>Local gameplay data stays on your device until you clear it (for example, by clearing your browser storage or deleting the app); your latest round is also replaced by the first scored turn of a later one. Your anonymous token and round results are retained so your standing persists; because they contain no personal information, they cannot be used to identify you. You can sever the link to your saved standing at any time by clearing local app data, which detaches your device from the anonymous token.</p>
 
   <h2>Your Rights &amp; Choices</h2>
   <p>Yapoleon's Court is anonymous by design — we hold no personal information tied to you, so there is nothing personal to access, correct, or export. You can still:</p>
