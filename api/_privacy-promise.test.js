@@ -27,10 +27,9 @@ vi.mock('@supabase/supabase-js', () => ({
 }));
 vi.mock('@vercel/functions', () => ({ waitUntil: () => {} }));
 
-const { default: judge } = await import('./court-judge.js');
-
 const API_DIR = fileURLToPath(new URL('.', import.meta.url));
-const page = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const page = (name) => source(`public/${name}`);
 
 describe('what the pages promise about replies', () => {
   it('privacy.html says replies are not stored in our database', () => {
@@ -41,7 +40,7 @@ describe('what the pages promise about replies', () => {
 
   it('privacy.html says the latest round, replies included, stays on the player\'s device', () => {
     // src/round.ts saveRound keeps it there so an unfinished round can be resumed.
-    expect(page('privacy.html')).toContain('Your latest round, including the replies you typed');
+    expect(page('privacy.html')).toContain('Your latest round is kept there too, including the replies you typed');
   });
 
   it('terms.html makes the same promise', () => {
@@ -49,20 +48,39 @@ describe('what the pages promise about replies', () => {
   });
 });
 
-describe('what the server code does with replies', () => {
-  const priorEnv = {};
+describe('what the code does with replies', () => {
+  // The words to look for. Each shows up in a reply, an earlier reply or the reaction to them.
+  const REPLY = 'Quillfeather cannot smirk, Sire.';
+  const PRIOR_REPLY = 'Buy a looking-glass instead.';
+  const REACTION = 'He says Quillfeather cannot smirk, and the looking-glass agrees.';
+  const PLAYER_WORDS = /quillfeather|smirk|looking.?glass/i;
 
-  beforeEach(() => {
-    for (const k of ['GEMINI_API_KEY', 'DEGRADE_MODE', 'COURT_TURN_SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
-      priorEnv[k] = process.env[k];
-    }
-    process.env.GEMINI_API_KEY = 'test-key';
-    process.env.COURT_TURN_SECRET = 'test-turn-secret';
-    process.env.SUPABASE_URL = 'https://test.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role';
+  const ENV = {
+    GEMINI_API_KEY: 'test-key',
+    COURT_TURN_SECRET: 'test-turn-secret',
+    SUPABASE_URL: 'https://test.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'test-service-role',
+    ALERT_WEBHOOK_URL: 'https://alerts.test/hook',
+  };
+  const priorEnv = {};
+  let judge;
+  let google;  // what the model endpoint answers in this test
+  let alerts;  // the owner alerts that went out
+
+  beforeEach(async () => {
+    for (const k of [...Object.keys(ENV), 'DEGRADE_MODE']) priorEnv[k] = process.env[k];
+    Object.assign(process.env, ENV);
     delete process.env.DEGRADE_MODE;
     db.tables = [];
     db.rows = [];
+    alerts = [];
+    google = answers({ axisScores: { wit: 0.9, specificity: 0.6, audacity: 0.5, economy: 0.8, flattery: 0.1 }, dominantAxis: 'wit', reaction: REACTION });
+    vi.stubGlobal('fetch', vi.fn((url) => {
+      if (String(url).startsWith(ENV.ALERT_WEBHOOK_URL)) { alerts.push(decodeURIComponent(String(url))); return Promise.resolve({ ok: true }); }
+      return Promise.resolve(google);
+    }));
+    vi.resetModules(); // the alert address and its cooldown live in the module
+    ({ default: judge } = await import('./court-judge.js'));
   });
 
   afterEach(() => {
@@ -73,29 +91,16 @@ describe('what the server code does with replies', () => {
     }
   });
 
-  it('no endpoint reads or writes the two tables that used to hold replies', () => {
-    const offenders = readdirSync(API_DIR)
-      .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
-      .filter((f) => /from\(\s*['"`]court_(turns|dossier)['"`]\s*\)/.test(readFileSync(API_DIR + f, 'utf8')));
-    expect(offenders).toEqual([]);
-  });
+  function answers(output) {
+    const text = typeof output === 'string' ? output : JSON.stringify(output);
+    return { ok: true, status: 200, json: () => Promise.resolve({ candidates: [{ content: { parts: [{ text }] } }] }) };
+  }
+  function refuses(status, code) {
+    const message = `Invalid value at 'contents[0].parts[0].text', "${REPLY}"`;
+    return { ok: false, status, json: () => Promise.resolve({ error: { code: status, status: code, message } }) };
+  }
 
-  it('the judge scores a reply and logs the call without the words', async () => {
-    const reply = 'Marble cannot smirk, Sire.';
-    const priorReply = 'Spare the statue and buy a mirror.';
-    const reaction = 'He says marble cannot smirk, and marble agrees.';
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({
-        candidates: [{ content: { parts: [{ text: JSON.stringify({
-          axisScores: { wit: 0.9, specificity: 0.6, audacity: 0.5, economy: 0.8, flattery: 0.1 },
-          dominantAxis: 'wit',
-          reaction,
-        }) }] } }],
-      }),
-    })));
-
+  async function judgeReply(reply = REPLY) {
     const res = {
       statusCode: null, body: null,
       setHeader() {},
@@ -103,18 +108,62 @@ describe('what the server code does with replies', () => {
       json(p) { this.body = p; return this; },
       end() { return this; },
     };
+    const before = db.rows.length;
     await judge({
       method: 'POST',
       headers: { origin: 'https://court.yapoleon.com', authorization: 'Bearer test-player-token' },
-      body: { scene: 'Justify the statue I have not yet commissioned.', reply, priorReplies: [priorReply] },
+      body: { scene: 'Justify the statue I have not yet commissioned.', reply, priorReplies: [PRIOR_REPLY] },
     }, res);
-    expect(res.statusCode).toBe(200);
-    expect(res.body.reaction).toBe(reaction); // the real scoring path ran
+    await vi.waitFor(() => expect(db.rows).toHaveLength(before + 1));
+    return res;
+  }
 
-    // The technical event log is the only thing the judge writes, and the only table it opens.
-    await vi.waitFor(() => expect(db.rows).toHaveLength(1));
+  it('no endpoint reads or writes the two tables that used to hold replies', () => {
+    const offenders = readdirSync(API_DIR)
+      .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
+      .filter((f) => /from\(\s*['"`]court_(turns|dossier)['"`]\s*\)/.test(readFileSync(API_DIR + f, 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+
+  // Every way a judged turn can end. The technical event log is the only thing the judge
+  // writes, and none of the player's words may be in it.
+  const endings = [
+    ['is scored', () => {}, REPLY, 200, null],
+    ['gets an answer that is not JSON', () => { google = answers(`He said: ${REPLY}`); }, REPLY, 502, 'judge_parse_error'],
+    ['gets an answer without scores', () => { google = answers({ reaction: REACTION }); }, REPLY, 502, 'judge_schema_error'],
+    ['is refused by Google with an error that repeats it', () => { google = refuses(400, 'INVALID_ARGUMENT'); }, REPLY, 502, 'upstream_judge_error'],
+    ['hits the quota', () => { google = refuses(429, 'RESOURCE_EXHAUSTED'); }, REPLY, 429, 'judge_quota_exceeded'],
+    ['crosses a red line', () => {}, 'i will kill you, Quillfeather', 200, 'moderation_flagged'],
+    ['gets the cached answer', () => { process.env.DEGRADE_MODE = '1'; }, REPLY, 200, 'degraded'],
+  ];
+  it.each(endings)('logs none of the words when a reply %s', async (_name, arrange, reply, status, code) => {
+    arrange();
+    const res = await judgeReply(reply);
+    expect([res.statusCode, db.rows[0].error_code]).toEqual([status, code]); // this ending really happened
     expect(db.tables).toEqual(['court_observability_events']);
-    const logged = JSON.stringify(db.rows);
-    for (const words of [reply, priorReply, reaction]) expect(logged).not.toContain(words);
+    expect(JSON.stringify(db.rows)).not.toMatch(PLAYER_WORDS);
+    if (status !== 200) expect(JSON.stringify(res.body)).not.toMatch(PLAYER_WORDS);
+  });
+
+  it('keeps the words out of the owner alert, and still says what went wrong', async () => {
+    google = refuses(400, 'INVALID_ARGUMENT');
+    await judgeReply();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toContain('INVALID_ARGUMENT');
+    expect(alerts[0]).not.toMatch(PLAYER_WORDS);
+  });
+
+  it('leaves the same log entry for two different replies, apart from the time', async () => {
+    await judgeReply('Quillfeather cannot smirk, Sire.');
+    await judgeReply('A rather longer answer about bridges, drums and the price of bronze.');
+    const [first, second] = db.rows.map(({ created_at, latency_ms, ...rest }) => rest);
+    expect(second).toEqual(first);
+  });
+
+  it('keeps analytics to usage events: no session recording and no page text', () => {
+    // Yapoleon's reaction can quote the reply, so the text on the page counts too.
+    const setup = source('src/main.tsx');
+    expect(setup).toContain('disable_session_recording: true');
+    expect(setup).toContain('mask_all_text: true');
   });
 });

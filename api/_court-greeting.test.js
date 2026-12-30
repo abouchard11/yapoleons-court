@@ -19,6 +19,7 @@ const OLD_REPLY = 'Marble cannot smirk, Sire.';
 const state = {
   playerRow: null,
   rounds: [],   // this player's court_rounds rows
+  roundsError: null, // set to make the court_rounds lookup fail
   tables: [],   // every table the handler asks for
 };
 
@@ -46,7 +47,10 @@ function builder(table) {
     neq(col, val) { filters.push((r) => r[col] !== val); return api; },
     order() { return api; },
     limit(n) { max = n; return api; },
-    maybeSingle() { return Promise.resolve({ data: rows()[0] ?? null, error: null }); },
+    maybeSingle() {
+      if (table === 'court_rounds' && state.roundsError) return Promise.resolve({ data: null, error: state.roundsError });
+      return Promise.resolve({ data: rows()[0] ?? null, error: null });
+    },
     then(onOk, onErr) { return Promise.resolve({ data: rows(), error: null }).then(onOk, onErr); },
   };
   return api;
@@ -89,6 +93,7 @@ describe('court-greeting: recognized by results, never by saved words', () => {
     })));
     state.playerRow = { id: 'player-1' };
     state.rounds = [];
+    state.roundsError = null;
     state.tables = [];
   });
 
@@ -133,6 +138,12 @@ describe('court-greeting: recognized by results, never by saved words', () => {
     expect(JSON.stringify(res.body)).not.toContain(OLD_REPLY);
     expect([...new Set(state.tables)].sort()).toEqual(['court_players', 'court_rounds']);
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('skips the greeting when the lookup fails, instead of calling a regular a stranger', async () => {
+    state.rounds = [round(41, 'won', 1)];
+    state.roundsError = { message: 'connection lost' };
+    expect((await greet()).statusCode).toBe(500); // the client opens the round without a greeting
   });
 
   it('refuses an unknown token', async () => {

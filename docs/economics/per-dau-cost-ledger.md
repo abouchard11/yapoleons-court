@@ -18,6 +18,8 @@ Every completed round makes **at most 3** Gemini calls. Verified in code (COST-0
 
 This is the model-agnostic ceiling: it holds regardless of price. The 3-turn cap is the primary economic bound; the ≤3 envelope is what the gate below asserts.
 
+The envelope counts judged turns. A retry after a failed call, or a switch to the fallback model, sends one more request for the same turn; the ledger counts the turn once.
+
 ---
 
 ## 2. The GATE (model-agnostic) + the pinned budget

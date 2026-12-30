@@ -37,15 +37,20 @@ const state = {
   upserts: [],             // every .upsert() call
   rpcs: [],
   tables: [],              // every table asked for, in order
+  writes: [],              // every write to any table, with the fields it sends
 };
+
+const wrote = (op, target, payload) =>
+  state.writes.push({ op, target, fields: Object.keys([].concat(payload)[0] ?? {}).sort() });
 
 function builder(table) {
   state.tables.push(table);
   const q = { table, op: null, payload: null, filters: [] };
   const api = {
     select() { if (!q.op) q.op = 'select'; return api; },
-    update(payload) { q.op = 'update'; q.payload = payload; return api; },
-    upsert(rows, opts) { state.upserts.push({ table, rows, opts }); return Promise.resolve({ data: null, error: null }); },
+    update(payload) { wrote('update', table, payload); q.op = 'update'; q.payload = payload; return api; },
+    insert(rows) { wrote('insert', table, rows); return Promise.resolve({ data: null, error: null }); },
+    upsert(rows, opts) { wrote('upsert', table, rows); state.upserts.push({ table, rows, opts }); return Promise.resolve({ data: null, error: null }); },
     eq(col, val) { q.filters.push([col, val]); return api; },
     order() { return api; },
     maybeSingle() { return Promise.resolve(resolve()); },
@@ -75,6 +80,7 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     from: (table) => builder(table),
     rpc: (name, args) => {
+      wrote('rpc', name, args);
       state.rpcs.push({ name, args });
       // court_start_round: INSERT ... ON CONFLICT DO NOTHING — seed the row only if absent.
       if (!state.roundRow) {
@@ -141,6 +147,7 @@ describe('court-record-round — outcome derived from tag-verified deltas', () =
     state.upserts = [];
     state.rpcs = [];
     state.tables = [];
+    state.writes = [];
   });
 
   afterEach(() => {
@@ -223,25 +230,29 @@ describe('court-record-round — outcome derived from tag-verified deltas', () =
     expect(res.body.round).toMatchObject({ final_favor: 50, turns_used: 3, outcome: 'lost' });
   });
 
-  it('(6) saves the score and the outcome, never the words', async () => {
-    const turns = [
-      signedTurn(0, 45, 'Marble cannot smirk, Sire.'),
-      signedTurn(1, 52, 'Spare the statue and buy a mirror.'),
-      signedTurn(2, 52, 'Future emperors deserve something to feel inadequate beside.'),
-    ].map((t, i) => ({ ...t, reaction: `Reaction number ${i} to that line.` }));
+  it.each([['unfinished', 1, 'in_progress'], ['finished', 3, 'won']])(
+    '(6) saves the score and the outcome of an %s round, never the words',
+    async (_name, played, outcome) => {
+      const turns = [
+        signedTurn(0, 45, 'Marble cannot smirk, Sire.'),
+        signedTurn(1, 52, 'Spare the statue and buy a mirror.'),
+        signedTurn(2, 52, 'Future emperors deserve something to feel inadequate beside.'),
+      ].map((t, i) => ({ ...t, reaction: `Reaction number ${i} to that line.` })).slice(0, played);
 
-    const res = await record({ turns });
-    expect(res.statusCode).toBe(200);
-    expect(res.body.round.outcome).toBe('won'); // a finished round, where the most used to be saved
+      const res = await record({ turns });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.round.outcome).toBe(outcome);
 
-    const sent = JSON.stringify([state.updates, state.upserts, state.rpcs]);
-    for (const t of turns) {
-      expect(sent).not.toContain(t.reply);
-      expect(sent).not.toContain(t.reaction);
-    }
-    // Only the player lookup and the round row: no transcript, no profile built from one.
-    expect([...new Set(state.tables)].sort()).toEqual(['court_players', 'court_rounds']);
-  });
+      // Exactly these writes, with exactly these fields. A new one has to be added here on
+      // purpose, after checking it against the privacy page.
+      expect(state.writes).toEqual([
+        { op: 'rpc', target: 'court_start_round', fields: ['p_day', 'p_player_id', 'p_rubric'] },
+        { op: 'update', target: 'court_rounds', fields: ['final_favor', 'outcome', 'turns_used', 'updated_at'] },
+      ]);
+      expect(JSON.stringify([state.updates, state.rpcs])).not.toMatch(/marble|smirk|statue|mirror|emperors|reaction/i);
+      expect([...new Set(state.tables)].sort()).toEqual(['court_players', 'court_rounds']);
+    },
+  );
 
   it('fails closed without COURT_TURN_SECRET (500 missing_turn_secret, nothing written)', async () => {
     delete process.env.COURT_TURN_SECRET;

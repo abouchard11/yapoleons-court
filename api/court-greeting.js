@@ -1,6 +1,6 @@
 // The greeting before a round. Bearer token → court_players by token → the player's last
-// finished round in court_rounds → one of three fixed openings: a stranger, a returning
-// player, or one who has been away more than a week.
+// finished round in court_rounds → a fixed line: one for a stranger, one for a returning
+// player. The label above it shows a streak, or marks more than a week away.
 //
 // It works from round results only. The words a player typed are never saved
 // (public/privacy.html), so there is no earlier line to quote and no model call to make.
@@ -106,7 +106,7 @@ export default async function handler(req, res) {
 
     // The player's last finished round (scoped to player.id from the token). None ⇒ a
     // stranger: an abandoned round does not count as having been at court.
-    const { data: lastRound } = await sb
+    const { data: lastRound, error: roundErr } = await sb
       .from('court_rounds')
       .select('updated_at')
       .eq('player_id', player.id)
@@ -114,6 +114,7 @@ export default async function handler(req, res) {
       .order('day', { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (roundErr) throw new Error(roundErr.message); // a failed lookup is not a stranger
     if (!lastRound) {
       res.status(200).json({ variant: 'coldstart', line: COLD_START_LINE });
       return;

@@ -269,6 +269,14 @@ function turnIndexFromPrior(priorReplies) {
   return Math.min(priorReplies.length, MAX_TURNS - 1);
 }
 
+// What to keep of a Google error: its status code (RESOURCE_EXHAUSTED, INVALID_ARGUMENT),
+// never its message. The message can quote the request back, and the request holds the
+// player's reply; this detail goes to the event log, the owner alert and the response.
+function upstreamErrorCode(body) {
+  const code = body?.error?.status;
+  return typeof code === 'string' && /^[A-Z_]{1,40}$/.test(code) ? code : '';
+}
+
 /**
  * Call a single Gemini model with backoff-retry on 5xx/timeouts. A 429 returns
  * immediately (no same-model retry) so the chain falls through to the next model
@@ -297,7 +305,7 @@ async function callModelWithRetry(model, geminiBody, key) {
       if (upstream.ok) {
         okData = await upstream.json();
       } else {
-        try { errDetail = (await upstream.json())?.error?.message || ''; } catch { /* best-effort */ }
+        try { errDetail = upstreamErrorCode(await upstream.json()); } catch { /* best-effort */ }
       }
     } catch (err) {
       clearTimeout(t);
@@ -512,7 +520,9 @@ export default async function handler(req, res) {
   const judgePrompt = buildJudgePrompt(scene, reply);
 
   const runtimeMeta = getRuntimeMeta();
-  const requestHash = buildRequestHash(reply, judgePrompt.systemInstruction);
+  // Identifies the day's demand and the prompt version. Never built from the reply: a
+  // fingerprint of a short line is easy to match against a guess (public/privacy.html).
+  const requestHash = buildRequestHash(scene, judgePrompt.systemInstruction);
   const modelAttempted = JUDGE_MODELS.join(' -> ');
 
   async function logOutcome({
@@ -541,7 +551,7 @@ export default async function handler(req, res) {
         errorCode,
         errorDetail,
         humorSample: null,
-        prompt: reply,
+        prompt: null, // the reply is NOT logged on any path.
         usage,
         upstreamAttempts,
         regenerated: false,

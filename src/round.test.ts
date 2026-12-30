@@ -279,8 +279,29 @@ describe('transcriptPayload — the per-turn record echoes the judge\'s turn_tag
     s = applyTurn(s, '  a reply with edges  ', { ...result(20), turnTag: 'cd'.repeat(32) });
     s = applyTurn(s, 'second', result(10)); // a pre-tag result: no turn_tag key at all
     const t = transcriptPayload(s);
-    expect(t[0]).toMatchObject({ turn_index: 0, reply: '  a reply with edges  ', favor_delta: 20, turn_tag: 'cd'.repeat(32) });
-    expect(t[1]).toMatchObject({ turn_index: 1, reply: 'second', favor_delta: 10 });
-    expect(t[1]).not.toHaveProperty('turn_tag');
+    // toEqual, not toMatchObject: nothing else is sent, the reaction included.
+    expect(t).toEqual([
+      { turn_index: 0, reply: '  a reply with edges  ', favor_delta: 20, turn_tag: 'cd'.repeat(32) },
+      { turn_index: 1, reply: 'second', favor_delta: 10 },
+    ]);
+  });
+});
+
+// public/privacy.html tells players: the latest round, replies and reactions included, is
+// kept on their device so they can resume, and the next round they play replaces it.
+describe('the copy of the latest round on the player\'s device', () => {
+  beforeEach(() => _resetForTesting());
+
+  it('restores the replies, reactions and tags of an unfinished round', () => {
+    const played = applyTurn(startState(), 'my first line', { ...result(20, 'He considers it.'), turnTag: 'ab'.repeat(32) });
+    saveRound(played);
+    expect(loadRound(1)).toEqual(played);
+  });
+
+  it('is replaced by the next round played', () => {
+    saveRound(applyTurn(startState(), 'yesterday\'s line', result(20)));
+    saveRound(applyTurn(startState({ day: 2 }), 'today\'s line', result(10)));
+    expect(loadRound(1)).toBeNull();
+    expect(loadRound(2)!.turns.map((t) => t.reply)).toEqual(['today\'s line']);
   });
 });
