@@ -8,7 +8,7 @@
 
 ## 1. The per-round envelope (≤ 3 judged turns)
 
-A completed round has **at most 3** judged turns, and a judged turn makes one Gemini call. Verified in code (COST-01, already shipped):
+A completed round has **at most 3** judged turns, and a judged turn normally makes one Gemini call. Verified in code (COST-01, already shipped):
 
 | Call | Source | Mode | Count | Note |
 |------|--------|------|-------|------|

@@ -308,6 +308,14 @@ describe('the copy of the latest round on the player\'s device', () => {
     expect(loadRound(1)).toEqual(played);
   });
 
+  it('is kept when a later round is only opened', () => {
+    const played = applyTurn(startState(), 'yesterday\'s line', result(20));
+    saveRound(played);
+    _resetForTesting();
+    expect(resolveLoadedRound(2, { allowed: true, existingRound: null })).toEqual(freshRound(2));
+    expect(loadRound(1)).toEqual(played);
+  });
+
   it('is replaced by the first scored turn of a later round', () => {
     saveRound(applyTurn(startState(), 'yesterday\'s line', result(20)));
     saveRound(applyTurn(startState({ day: 2 }), 'today\'s line', result(10)));

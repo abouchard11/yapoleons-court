@@ -295,7 +295,7 @@ async function main() {
       `(thoughts @ output rate) — verified ${PRICING_VERIFIED_ON} (${PRICING_SOURCE})`,
   );
   console.log(`  RE-VERIFY pricing at execution time (D-08). fallback gemini-2.5-flash is cheaper ($0.30/$2.50).`);
-  console.log(`envelope: <= ${MAX_JUDGED_TURNS_PER_ROUND} judged turns per completed round (one Gemini call each, plus any retry)\n`);
+  console.log(`envelope: <= ${MAX_JUDGED_TURNS_PER_ROUND} judged turns per completed round (normally one Gemini call each; a retry adds one, a cached reaction makes none)\n`);
 
   if (report.per_day.length === 0) {
     console.log('(no status-200 observability rows in the window — nothing to aggregate yet)');

@@ -38,6 +38,14 @@ describe('what the pages promise about replies', () => {
     expect(privacy).toContain('we do not save your reply text in our database after the round is scored');
   });
 
+  it('privacy.html lists what our database keeps for a player and for a round', () => {
+    // court_players (court-anon.js, court-can-play.js) and court_rounds (court-record-round.js).
+    const privacy = page('privacy.html');
+    expect(privacy).toContain('a play token and a player ID');
+    expect(privacy).toContain('with the time of your last visit');
+    expect(privacy).toContain('your favor score, and the outcome (in progress, won or lost)');
+  });
+
   it('privacy.html says what stays on the player\'s device, and until when', () => {
     // src/round.ts saveRound. Only a scored turn is saved, so a refused reply replaces nothing.
     const privacy = page('privacy.html');
@@ -167,9 +175,11 @@ describe('what the code does with replies', () => {
     expect(second).toEqual(first);
   });
 
-  it('sends analytics only the events and fields listed here', () => {
+  it('puts only the fields listed here in the events the game sends to analytics', () => {
     // As written in the code. Before adding one, check it against the Analytics section of
     // public/privacy.html. A number or a category is the most it may say about a reply.
+    // trackEvent itself adds app_platform to each event; the clicks and page views that
+    // PostHog records by itself are covered by the next test.
     const src = fileURLToPath(new URL('../src/', import.meta.url));
     const code = readdirSync(src, { recursive: true })
       .filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'))
